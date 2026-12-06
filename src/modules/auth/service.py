@@ -1,5 +1,6 @@
 from ...core.security import hash_pw, make_token, verify_pw
 from ..users import repository as users
+from . import repository as auth_repo
 
 
 class EmailTaken(Exception):
@@ -26,3 +27,7 @@ async def login(c, email: str, password: str) -> str:
     if not row or not verify_pw(password, row["password_hash"]):
         raise InvalidCredentials()
     return make_token(row["id"])
+
+
+async def logout(c, jti: str, exp: int):
+    await auth_repo.revoke(c, jti, exp)

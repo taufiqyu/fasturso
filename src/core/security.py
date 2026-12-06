@@ -1,4 +1,4 @@
-import hashlib, hmac, secrets, time
+import hashlib, hmac, secrets, time, uuid
 import jwt
 from . import config
 
@@ -16,9 +16,20 @@ def verify_pw(pw: str, stored: str) -> bool:
 
 
 def make_token(user_id: int) -> str:
-    payload = {"sub": str(user_id), "exp": int(time.time()) + config.TOKEN_TTL}
+    now = int(time.time())
+    payload = {
+        "sub": str(user_id),
+        "jti": uuid.uuid4().hex,
+        "iat": now,
+        "exp": now + config.TOKEN_TTL,
+    }
     return jwt.encode(payload, config.JWT_SECRET, algorithm="HS256")
 
 
-def read_token(token: str) -> int:
-    return int(jwt.decode(token, config.JWT_SECRET, algorithms=["HS256"])["sub"])
+def read_token(token: str) -> dict:
+    return jwt.decode(
+        token,
+        config.JWT_SECRET,
+        algorithms=["HS256"],
+        options={"require": ["exp", "sub", "jti"]},
+    )
